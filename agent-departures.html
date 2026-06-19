@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agent Departures</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#11151c;
+    --panel:#1b212c;
+    --flap:#232b38;
+    --flap-edge:#2d3645;
+    --amber:#ffb627;
+    --paper:#f4f0e6;
+    --steel:#6b7a8c;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(255,182,39,0.07), transparent 60%),
+      var(--ink);
+    color:var(--paper);
+    font-family:'Inter', system-ui, sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 18px;
+  }
+
+  .stage{
+    width:100%;
+    max-width:640px;
+  }
+
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--steel);
+    margin-bottom:18px;
+  }
+
+  .lamp{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 8px 1px rgba(255,182,39,0.8);
+    animation:pulse 2.2s ease-in-out infinite;
+    flex:none;
+  }
+
+  @keyframes pulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.35; }
+  }
+
+  h1.title{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800;
+    text-transform:uppercase;
+    font-size:clamp(28px, 6vw, 42px);
+    letter-spacing:0.01em;
+    line-height:0.95;
+    margin:0 0 10px 0;
+  }
+
+  .tagline{
+    font-size:14.5px;
+    line-height:1.5;
+    color:#b9c2cc;
+    max-width:46ch;
+    margin:0 0 28px 0;
+  }
+
+  .board{
+    background:var(--panel);
+    border:1px solid #2a3140;
+    border-radius:10px;
+    padding:22px 22px 18px 22px;
+    box-shadow:0 30px 60px -25px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+
+  .flap-row{
+    display:flex;
+    gap:4px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-bottom:12px;
+  }
+
+  .flap-cell{
+    width:26px;
+    height:38px;
+    background:var(--flap);
+    border:1px solid var(--flap-edge);
+    border-radius:3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .flap-cell::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; top:50%;
+    height:1px;
+    background:rgba(0,0,0,0.45);
+  }
+
+  .flap-cell .char{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    font-size:18px;
+    color:var(--paper);
+    display:inline-block;
+    transform:rotateX(0deg);
+  }
+
+  .flap-cell.locked{
+    animation:lockPulse 0.5s ease-out;
+  }
+
+  @keyframes lockPulse{
+    0%{ box-shadow:0 0 0 0 rgba(255,182,39,0.55); }
+    100%{ box-shadow:0 0 0 6px rgba(255,182,39,0); }
+  }
+
+  .fixed-row{
+    text-align:center;
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    font-size:clamp(15px, 3.4vw, 19px);
+    color:var(--amber);
+    padding-top:10px;
+    border-top:1px dashed #2a3140;
+  }
+
+  .meta-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    color:var(--steel);
+    margin-top:16px;
+  }
+
+  .meta-divider{ opacity:0.4; }
+  #categoryTag{ color:#9fb0c0; }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    margin-top:24px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    border-radius:7px;
+    padding:13px 20px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:transform 0.12s ease, opacity 0.12s ease;
+  }
+
+  button:active{ transform:translateY(1px); }
+  button:disabled{ opacity:0.5; cursor:default; }
+
+  .btn-primary{
+    background:var(--amber);
+    color:#16110a;
+    font-weight:700;
+  }
+
+  .btn-primary:hover:not(:disabled){ opacity:0.92; }
+
+  .btn-secondary{
+    background:transparent;
+    border:1px solid #313a4a;
+    color:var(--paper);
+  }
+
+  .btn-secondary:hover:not(:disabled){ border-color:var(--amber); color:var(--amber); }
+
+  .recent{
+    margin-top:30px;
+  }
+
+  .recent-label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.14em;
+    color:var(--steel);
+    margin-bottom:9px;
+  }
+
+  .recent-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+  }
+
+  .recent-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:#9fb0c0;
+    border:1px solid #2a3140;
+    border-radius:999px;
+    padding:5px 11px;
+    white-space:nowrap;
+  }
+
+  .footer-note{
+    margin-top:26px;
+    font-size:12px;
+    color:var(--steel);
+    text-align:center;
+  }
+
+  .sr-only{
+    position:absolute;
+    width:1px; height:1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+  }
+
+  @media (max-width:480px){
+    .flap-cell{ width:18px; height:28px; }
+    .flap-cell .char{ font-size:13px; }
+    .board{ padding:18px 12px 14px 12px; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .lamp{ animation:none; }
+    .flap-cell.locked{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="eyebrow"><span class="lamp"></span> BUILD STATION &middot; IDEA DEPARTURES</div>
+  <h1 class="title">Stuck for an idea?</h1>
+  <p class="tagline">Pull the lever. We pair a tool a billion people already use with the one feature it's still missing: an agent.</p>
+
+  <div class="board">
+    <div class="flap-row" id="flapRow"></div>
+    <div class="fixed-row">but for Agents</div>
+  </div>
+
+  <div class="meta-row">
+    <span>GATE <span id="gateNum">014</span></span>
+    <span class="meta-divider">/</span>
+    <span id="categoryTag">CATEGORY: COMMUNICATION</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn-primary" id="pullBtn">Pull for next idea</button>
+    <button class="btn-secondary" id="copyBtn">Copy idea</button>
+  </div>
+
+  <div class="recent">
+    <span class="recent-label">RECENT DEPARTURES</span>
+    <div class="recent-list" id="recentList"></div>
+  </div>
+
+  <div class="footer-note">Boarding <span id="poolCount">0</span> tools today, scaling the manifest toward 1,000.</div>
+  <p class="sr-only" id="srAnnounce" aria-live="polite"></p>
+</div>
+
+<script>
+(function(){
+
+  var TOOLS = [
+    // communication
+    {n:"Slack", c:"Communication"}, {n:"Discord", c:"Communication"}, {n:"Zoom", c:"Communication"},
+    {n:"MS Teams", c:"Communication"}, {n:"WhatsApp", c:"Communication"}, {n:"Telegram", c:"Communication"},
+    {n:"Signal", c:"Communication"}, {n:"Skype", c:"Communication"}, {n:"Google Meet", c:"Communication"},
+    {n:"WeChat", c:"Communication"}, {n:"Messenger", c:"Communication"}, {n:"Viber", c:"Communication"},
+    {n:"Mattermost", c:"Communication"}, {n:"RocketChat", c:"Communication"}, {n:"Webex", c:"Communication"},
+    {n:"Loom", c:"Communication"}, {n:"Around", c:"Communication"}, {n:"Twist", c:"Communication"},
+    {n:"Chanty", c:"Communication"}, {n:"Flock", c:"Communication"},
+
+    // social
+    {n:"X", c:"Social"}, {n:"Instagram", c:"Social"}, {n:"Facebook", c:"Social"}, {n:"TikTok", c:"Social"},
+    {n:"Snapchat", c:"Social"}, {n:"LinkedIn", c:"Social"}, {n:"Reddit", c:"Social"}, {n:"Pinterest", c:"Social"},
+    {n:"Tumblr", c:"Social"}, {n:"Threads", c:"Social"}, {n:"Mastodon", c:"Social"}, {n:"BeReal", c:"Social"},
+    {n:"Clubhouse", c:"Social"}, {n:"YouTube", c:"Social"}, {n:"Twitch", c:"Social"}, {n:"Bluesky", c:"Social"},
+    {n:"Nextdoor", c:"Social"}, {n:"Quora", c:"Social"}, {n:"Medium", c:"Social"}, {n:"Substack", c:"Social"},
+
+    // productivity
+    {n:"Notion", c:"Productivity"}, {n:"Trello", c:"Productivity"}, {n:"Asana", c:"Productivity"},
+    {n:"Monday", c:"Productivity"}, {n:"ClickUp", c:"Productivity"}, {n:"Airtable", c:"Productivity"},
+    {n:"Todoist", c:"Productivity"}, {n:"Evernote", c:"Productivity"}, {n:"Basecamp", c:"Productivity"},
+    {n:"Linear", c:"Productivity"}, {n:"Jira", c:"Productivity"}, {n:"Confluence", c:"Productivity"},
+    {n:"Coda", c:"Productivity"}, {n:"Obsidian", c:"Productivity"}, {n:"Roam", c:"Productivity"},
+    {n:"Height", c:"Productivity"}, {n:"Shortcut", c:"Productivity"}, {n:"Miro", c:"Productivity"},
+    {n:"FigJam", c:"Productivity"}, {n:"Craft", c:"Productivity"}, {n:"Things", c:"Productivity"},
+    {n:"Sunsama", c:"Productivity"},
+
+    // dev and infra
+    {n:"GitHub", c:"Dev & Infra"}, {n:"GitLab", c:"Dev & Infra"}, {n:"Bitbucket", c:"Dev & Infra"},
+    {n:"Stack Overflow", c:"Dev & Infra"}, {n:"VS Code", c:"Dev & Infra"}, {n:"Postman", c:"Dev & Infra"},
+    {n:"Docker Hub", c:"Dev & Infra"}, {n:"npm", c:"Dev & Infra"}, {n:"PyPI", c:"Dev & Infra"},
+    {n:"Vercel", c:"Dev & Infra"}, {n:"Netlify", c:"Dev & Infra"}, {n:"Heroku", c:"Dev & Infra"},
+    {n:"Render", c:"Dev & Infra"}, {n:"Railway", c:"Dev & Infra"}, {n:"CircleCI", c:"Dev & Infra"},
+    {n:"Jenkins", c:"Dev & Infra"}, {n:"Sentry", c:"Dev & Infra"}, {n:"Datadog", c:"Dev & Infra"},
+    {n:"New Relic", c:"Dev & Infra"}, {n:"PagerDuty", c:"Dev & Infra"}, {n:"Cloudflare", c:"Dev & Infra"},
+    {n:"Supabase", c:"Dev & Infra"},
+
+    // design
+    {n:"Figma", c:"Design"}, {n:"Canva", c:"Design"}, {n:"Photoshop", c:"Design"}, {n:"Illustrator", c:"Design"},
+    {n:"Sketch", c:"Design"}, {n:"InVision", c:"Design"}, {n:"Adobe XD", c:"Design"}, {n:"Procreate", c:"Design"},
+    {n:"Framer", c:"Design"}, {n:"Webflow", c:"Design"}, {n:"Dribbble", c:"Design"}, {n:"Behance", c:"Design"},
+    {n:"Spline", c:"Design"}, {n:"Looka", c:"Design"}, {n:"Penpot", c:"Design"}, {n:"Affinity", c:"Design"},
+
+    // commerce
+    {n:"Shopify", c:"Commerce"}, {n:"Amazon", c:"Commerce"}, {n:"eBay", c:"Commerce"}, {n:"Etsy", c:"Commerce"},
+    {n:"WooCommerce", c:"Commerce"}, {n:"BigCommerce", c:"Commerce"}, {n:"Stripe", c:"Commerce"},
+    {n:"PayPal", c:"Commerce"}, {n:"Square", c:"Commerce"}, {n:"Gumroad", c:"Commerce"},
+    {n:"Squarespace", c:"Commerce"}, {n:"Wix", c:"Commerce"}, {n:"Faire", c:"Commerce"},
+    {n:"Printful", c:"Commerce"}, {n:"Depop", c:"Commerce"}, {n:"Poshmark", c:"Commerce"},
+
+    // finance
+    {n:"Mint", c:"Finance"}, {n:"YNAB", c:"Finance"}, {n:"QuickBooks", c:"Finance"}, {n:"Robinhood", c:"Finance"},
+    {n:"Coinbase", c:"Finance"}, {n:"Venmo", c:"Finance"}, {n:"Cash App", c:"Finance"}, {n:"Wise", c:"Finance"},
+    {n:"Plaid", c:"Finance"}, {n:"Chime", c:"Finance"}, {n:"Brex", c:"Finance"}, {n:"Ramp", c:"Finance"},
+    {n:"Mercury", c:"Finance"}, {n:"Affirm", c:"Finance"}, {n:"Klarna", c:"Finance"}, {n:"Revolut", c:"Finance"},
+
+    // marketing and sales
+    {n:"Mailchimp", c:"Marketing & Sales"}, {n:"HubSpot", c:"Marketing & Sales"}, {n:"Salesforce", c:"Marketing & Sales"},
+    {n:"Marketo", c:"Marketing & Sales"}, {n:"Hootsuite", c:"Marketing & Sales"}, {n:"Buffer", c:"Marketing & Sales"},
+    {n:"SEMrush", c:"Marketing & Sales"}, {n:"Ahrefs", c:"Marketing & Sales"}, {n:"Klaviyo", c:"Marketing & Sales"},
+    {n:"Intercom", c:"Marketing & Sales"}, {n:"Zendesk", c:"Marketing & Sales"}, {n:"Freshdesk", c:"Marketing & Sales"},
+    {n:"Pipedrive", c:"Marketing & Sales"}, {n:"Drip", c:"Marketing & Sales"}, {n:"ConvertKit", c:"Marketing & Sales"},
+    {n:"Typeform", c:"Marketing & Sales"}, {n:"Calendly", c:"Marketing & Sales"}, {n:"Crisp", c:"Marketing & Sales"},
+
+    // cloud and platforms
+    {n:"AWS", c:"Cloud & Platforms"}, {n:"Google Cloud", c:"Cloud & Platforms"}, {n:"Azure", c:"Cloud & Platforms"},
+    {n:"DigitalOcean", c:"Cloud & Platforms"}, {n:"Linode", c:"Cloud & Platforms"}, {n:"Fly.io", c:"Cloud & Platforms"},
+    {n:"Cloudinary", c:"Cloud & Platforms"}, {n:"Firebase", c:"Cloud & Platforms"}, {n:"Snowflake", c:"Cloud & Platforms"},
+    {n:"Databricks", c:"Cloud & Platforms"}, {n:"MongoDB Atlas", c:"Cloud & Platforms"}, {n:"Redis Cloud", c:"Cloud & Platforms"},
+    {n:"Algolia", c:"Cloud & Platforms"},
+
+    // media and entertainment
+    {n:"Spotify", c:"Media"}, {n:"Apple Music", c:"Media"}, {n:"SoundCloud", c:"Media"}, {n:"Netflix", c:"Media"},
+    {n:"Hulu", c:"Media"}, {n:"Disney+", c:"Media"}, {n:"HBO Max", c:"Media"}, {n:"Crunchyroll", c:"Media"},
+    {n:"Audible", c:"Media"}, {n:"Podbean", c:"Media"}, {n:"Anchor", c:"Media"}, {n:"Patreon", c:"Media"},
+    {n:"Vimeo", c:"Media"},
+
+    // health and fitness
+    {n:"Strava", c:"Health & Fitness"}, {n:"MyFitnessPal", c:"Health & Fitness"}, {n:"Fitbit", c:"Health & Fitness"},
+    {n:"Headspace", c:"Health & Fitness"}, {n:"Calm", c:"Health & Fitness"}, {n:"Peloton", c:"Health & Fitness"},
+    {n:"Whoop", c:"Health & Fitness"}, {n:"Noom", c:"Health & Fitness"}, {n:"Oura", c:"Health & Fitness"},
+    {n:"Eight Sleep", c:"Health & Fitness"}, {n:"ClassPass", c:"Health & Fitness"},
+
+    // gaming
+    {n:"Steam", c:"Gaming"}, {n:"Epic Games", c:"Gaming"}, {n:"Roblox", c:"Gaming"}, {n:"Minecraft", c:"Gaming"},
+    {n:"Xbox Live", c:"Gaming"}, {n:"PlayStation", c:"Gaming"}, {n:"Itch.io", c:"Gaming"}, {n:"Unity", c:"Gaming"},
+    {n:"Unreal Engine", c:"Gaming"}, {n:"Riot Games", c:"Gaming"}, {n:"Niantic", c:"Gaming"}, {n:"CurseForge", c:"Gaming"},
+
+    // travel and mobility
+    {n:"Airbnb", c:"Travel"}, {n:"Booking.com", c:"Travel"}, {n:"Uber", c:"Travel"}, {n:"Lyft", c:"Travel"},
+    {n:"Expedia", c:"Travel"}, {n:"TripAdvisor", c:"Travel"}, {n:"Kayak", c:"Travel"}, {n:"Hopper", c:"Travel"},
+    {n:"Turo", c:"Travel"}, {n:"Getaround", c:"Travel"}, {n:"Waze", c:"Travel"}, {n:"Citymapper", c:"Travel"},
+
+    // education
+    {n:"Duolingo", c:"Education"}, {n:"Coursera", c:"Education"}, {n:"Udemy", c:"Education"},
+    {n:"Khan Academy", c:"Education"}, {n:"Quizlet", c:"Education"}, {n:"Skillshare", c:"Education"},
+    {n:"MasterClass", c:"Education"}, {n:"Brilliant", c:"Education"}, {n:"Chegg", c:"Education"}, {n:"edX", c:"Education"},
+
+    // notes and docs
+    {n:"Google Docs", c:"Notes & Docs"}, {n:"MS Word", c:"Notes & Docs"}, {n:"OneNote", c:"Notes & Docs"},
+    {n:"Bear", c:"Notes & Docs"}, {n:"Apple Notes", c:"Notes & Docs"}, {n:"Dropbox Paper", c:"Notes & Docs"},
+    {n:"Quip", c:"Notes & Docs"}, {n:"Zoho Writer", c:"Notes & Docs"}, {n:"Scrivener", c:"Notes & Docs"},
+    {n:"Ulysses", c:"Notes & Docs"},
+
+    // file storage
+    {n:"Dropbox", c:"File Storage"}, {n:"Google Drive", c:"File Storage"}, {n:"OneDrive", c:"File Storage"},
+    {n:"Box", c:"File Storage"}, {n:"iCloud", c:"File Storage"}, {n:"Backblaze", c:"File Storage"},
+    {n:"Mega", c:"File Storage"}, {n:"pCloud", c:"File Storage"},
+
+    // dating
+    {n:"Tinder", c:"Dating"}, {n:"Bumble", c:"Dating"}, {n:"Hinge", c:"Dating"}, {n:"OkCupid", c:"Dating"},
+    {n:"Grindr", c:"Dating"},
+
+    // automation and ai
+    {n:"Zapier", c:"Automation & AI"}, {n:"IFTTT", c:"Automation & AI"}, {n:"Make", c:"Automation & AI"},
+    {n:"n8n", c:"Automation & AI"}, {n:"Retool", c:"Automation & AI"}, {n:"Airplane", c:"Automation & AI"},
+    {n:"Bubble", c:"Automation & AI"}, {n:"Glide", c:"Automation & AI"}, {n:"Replit", c:"Automation & AI"},
+    {n:"OpenAI", c:"Automation & AI"}, {n:"Anthropic", c:"Automation & AI"}, {n:"Perplexity", c:"Automation & AI"},
+    {n:"ElevenLabs", c:"Automation & AI"}, {n:"Lovable", c:"Automation & AI"},
+
+    // hr and work
+    {n:"Gusto", c:"HR & Work"}, {n:"Rippling", c:"HR & Work"}, {n:"BambooHR", c:"HR & Work"},
+    {n:"Lattice", c:"HR & Work"}, {n:"Greenhouse", c:"HR & Work"}, {n:"Deel", c:"HR & Work"},
+    {n:"Workday", c:"HR & Work"}, {n:"ADP", c:"HR & Work"}, {n:"Justworks", c:"HR & Work"},
+    {n:"Culture Amp", c:"HR & Work"}
+  ];
+
+  var CELL_COUNT = 15;
+  var CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.+&";
+  var flapRow = document.getElementById('flapRow');
+  var pullBtn = document.getElementById('pullBtn');
+  var copyBtn = document.getElementById('copyBtn');
+  var gateNum = document.getElementById('gateNum');
+  var categoryTag = document.getElementById('categoryTag');
+  var recentList = document.getElementById('recentList');
+  var poolCount = document.getElementById('poolCount');
+  var srAnnounce = document.getElementById('srAnnounce');
+
+  var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cells = [];
+  var currentTool = null;
+  var isAnimating = false;
+  var recentNames = [];
+
+  poolCount.textContent = TOOLS.length;
+
+  for (var i = 0; i < CELL_COUNT; i++) {
+    var cell = document.createElement('div');
+    cell.className = 'flap-cell';
+    var span = document.createElement('span');
+    span.className = 'char';
+    span.textContent = '';
+    cell.appendChild(span);
+    flapRow.appendChild(cell);
+    cells.push(span);
+  }
+
+  function randomChar(){
+    return CHARSET[Math.floor(Math.random() * CHARSET.length)];
+  }
+
+  function pickTool(){
+    var next = TOOLS[Math.floor(Math.random() * TOOLS.length)];
+    if (currentTool && TOOLS.length > 1) {
+      var guard = 0;
+      while (next.n === currentTool.n && guard < 6) {
+        next = TOOLS[Math.floor(Math.random() * TOOLS.length)];
+        guard++;
+      }
+    }
+    return next;
+  }
+
+  function decodeCell(span, targetChar, delay, duration){
+    return new Promise(function(resolve){
+      var parentCell = span.parentElement;
+      setTimeout(function(){
+        if (prefersReducedMotion) {
+          span.textContent = targetChar;
+          resolve();
+          return;
+        }
+        var start = Date.now();
+        var tick = setInterval(function(){
+          var elapsed = Date.now() - start;
+          if (elapsed >= duration) {
+            clearInterval(tick);
+            span.textContent = targetChar;
+            parentCell.classList.add('locked');
+            setTimeout(function(){ parentCell.classList.remove('locked'); }, 500);
+            resolve();
+          } else {
+            span.textContent = targetChar === ' ' && elapsed > duration * 0.6 ? ' ' : randomChar();
+          }
+        }, 45);
+      }, delay);
+    });
+  }
+
+  function doPull(){
+    if (isAnimating) return;
+    isAnimating = true;
+    pullBtn.disabled = true;
+
+    var tool = pickTool();
+    currentTool = tool;
+    var name = tool.n.toUpperCase();
+    var padded = name.length > CELL_COUNT ? name.slice(0, CELL_COUNT) : name;
+    while (padded.length < CELL_COUNT) padded += ' ';
+
+    gateNum.textContent = String(Math.floor(Math.random() * 89) + 10).padStart(3, '0');
+    categoryTag.textContent = 'CATEGORY: ' + tool.c.toUpperCase();
+
+    var promises = [];
+    for (var i = 0; i < CELL_COUNT; i++) {
+      var delay = i * 55 + Math.random() * 40;
+      var duration = 420 + i * 30 + Math.random() * 180;
+      promises.push(decodeCell(cells[i], padded[i], delay, duration));
+    }
+
+    Promise.all(promises).then(function(){
+      isAnimating = false;
+      pullBtn.disabled = false;
+      srAnnounce.textContent = tool.n + ' but for Agents';
+      addRecent(tool.n);
+    });
+  }
+
+  function addRecent(name){
+    recentNames.unshift(name);
+    if (recentNames.length > 5) recentNames.pop();
+    recentList.innerHTML = '';
+    recentNames.forEach(function(n){
+      var pill = document.createElement('span');
+      pill.className = 'recent-pill';
+      pill.textContent = n + ' \u2192 Agents';
+      recentList.appendChild(pill);
+    });
+  }
+
+  copyBtn.addEventListener('click', function(){
+    if (!currentTool) return;
+    var text = currentTool.n + ' but for Agents';
+    var original = copyBtn.textContent;
+    function flash(label){
+      copyBtn.textContent = label;
+      setTimeout(function(){ copyBtn.textContent = original; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ flash('Copied'); }).catch(function(){ flash('Copy failed'); });
+    } else {
+      flash('Copy failed');
+    }
+  });
+
+  pullBtn.addEventListener('click', doPull);
+
+  doPull();
+})();
+</script>
+
+</body>
+</html>
